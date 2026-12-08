@@ -1,15 +1,24 @@
 # Candidate 02 Verification Report
 
-- Competition: token-radar-01, isolated workspace E:\makefun-build\token-radar-01-c2\entry
-- Official kit: refreshed from /c/token-radar-01/kit; kit bundle ea1c9dccab78e6846655e81b921a79465c7267677ea2e0908624ddbc8a012d43; CLI SHA-256 057e8260050aa81412cfa044434935b03d047627533d87a8a457d50b2fb7f457.
-- Dashboard source bytes: 56684; dossier text bytes: 57015; dossier cut marker: False.
-- Board: 198 ranked rows; 40/40 watchlist; 20 off-list >= $50M; 138 early gems; 92 live-MCap peers; 152 live ticker-only; 316 excluded; 758/758 reconciled.
-- Ranking: strict Conditional Implied MCap (implied_value_usd = conditional_implied_mcap_usd); Implied MCap is separate conditional_implied_mcap_usd * Token-Presence Score.
-- Stage A: n=92; LOOCV factor x7.69; walk-forward factor x8.89; Duan 1.9929; bootstrap TVL-slope sign 100%; placebo R2 -0.1537 PASS; Age-Cohort P25-P75 hit 63% and P10-P90 hit 69%.
-- Stage B: n=442; 10-fold Brier 0.2118; accuracy 68%; TVL 50/50 Brier 0.2286; accuracy 62%; bootstrap sign 100%; placebo Brier 0.2509 PASS.
-- Farm plans: 8 steps per row, explicit per-step gas and minutes; totals reconcile into net $/hr and breakeven.
-- Determinism: two runs produced identical board SHA-256 0801cbc4306a32eaec3efd022bcae85f0b36c3f3486e60491a758c6958fc8f1e and identical dossier SHA-256 908bcb13e065f9c6942173eddb474f484c69adb546eb47828e66e9b3d14f7e8d.
-- Screenshots: 01-board 1440x1440 / 162130 bytes; 02-detail 1440x1100 / 96798 bytes; 03-filtered 1440x1100 / 137184 bytes.
-- Muse handoff copied to C:\Users\Administrator\.orca\bots\muse\muse-ai-bridge\outgoing\token-radar-c2-01.png, -02.png, -03.png.
-- Official makefun check: 5 passes, transcript gate only failure because this worker does not own the coordinator session bundle. grade-local is unavailable for program/v1 because scorer/reference data are not published in the kit.
-- Stopped before GitHub push and makefun submit.
+- Verified 2026-12-08 in isolated `E:\makefun-build\token-radar-01-c2\entry`; implementation commit `a174e420f1ddb4821292cf26b49af6280ba86510`.
+- Official kit bundle SHA-256: `ea1c9dccab78e6846655e81b921a79465c7267677ea2e0908624ddbc8a012d43`; unchanged official CLI SHA-256: `057e8260050aa81412cfa044434935b03d047627533d87a8a457d50b2fb7f457`.
+- Universe: 758/758 reconciled; 198 ranked, 40/40 watchlist, 158 clean off-list protocols (20 >=$50M TVL and 138 early gems); 244 live comparisons (92 with MCap and 152 ticker-only); 316 excluded.
+- Target: Conditional Implied MCap, fitted to observed snapshot MCap, which is not FDV. Main rank and Total Implied MCap ($3,695,319,502) use the Duan conditional mean without multiplying by the separate cross-sectional token-presence score.
+- Stage A: n=92 clean MCap; six-feature ridge, lambda=15; LOOCV log10 RMSE 0.8858 / x7.69 versus baseline 0.9552 / x9.02; full-sample RMSE 0.7841 / x6.08.
+- Age-Cohort Holdout (35->35): older 35 train / younger 35 test from 70 dated peers in one snapshot; RMSE 0.9490 / x8.89 versus baseline 1.1031 / x12.68. This split provides no historical forecasting test.
+- Duan mean smearing 1.9929 uses 10%-trimmed LOOCV residuals. Conformal P10/P25/P50/P75/P90 use unsmeared log-target residual quantiles. Coverage is measured on the same observed MCap target using older-cohort LOOCV calibration: P25-P75 63% and P10-P90 69%, below the nominal 80% outer band.
+- Stage A 100-bootstrap TVL-slope sign 100%; shuffled-target placebo R2 -0.1537 PASS. Stage B Token-Presence Score (Cross-Sectional): n=442; stratified 10-fold Brier 0.2118 versus prior 0.2473, accuracy 68%; TVL-stratified 50/50 holdout Brier 0.2286, accuracy 62%; bootstrap age-sign 100%; placebo Brier 0.2509 PASS. The score does not estimate future launch probability.
+- Scenario: $5,000 ticket, 84 days, 7% drop share, 4% annual opportunity cost, 15% TVL crowding adjustment. Every eight-step plan charges gas for funding/bridging, approvals, deposits, three activity transactions, companion position, two claims and two withdrawals; gas and labor sum into cashflow. Steps 1, 3 and 4 interpolate both ticket and horizon.
+- Default board starts at rank #1 on All Pre-Token (198), highlights Watchlist, and shows SKIP/MARGINAL/FARM without changing valuation order. Verdict totals: 46 SKIP / 37 MARGINAL / 115 FARM, including 6 watchlist FARM; filtered early FARM view has 102 rows.
+- Firelight detail: Duan Mean MCap $26,703,692 versus Conformal P50 Median $13,840,657; gas $2.60, 57 minutes, opportunity cost $46.03, gross $158.50, net $109.87, net/hour $115.65, breakeven ticket $116.
+- Dossier: 718,691 total bytes; 63,420 text bytes of 65,536; all four dashboard source files complete (63,080 source bytes), zero truncation or omitted files. Static `data.js` sits beside `dashboard/`; model source is fully visible. Rebuilding with the unchanged vendor library gives identical bytes.
+- Two independent program runs: all 10 output files identical. Board SHA-256 `2723f71c2e43d7663c1808f42629ecf6578b9bef808e9df2a2d28af5cc2a042d`; dossier SHA-256 `bab8b3e364088be4028615c354d6e21c32c8340f07bfa56fd44e28f5844ba36e`.
+- Screenshot 01-board: 1440x1440, 190,401 bytes, SHA-256 `68c1214fd37bc4bde81dbef1111ccf97816f2b229f589324cbfc4faf3c07e8e5`.
+- Screenshot 02-detail: 1440x1200, 112,743 bytes, SHA-256 `9241617bb8b6f82d2313e9c66cb13c4035300b27a166a910ce24f703c279ebe8`.
+- Screenshot 03-filtered: 1440x1440, 186,318 bytes, SHA-256 `4ed1efad144e02e6782a2c1a02ce80ba0f7ca6a2cf37c65fb939efd2859f7c6f`.
+- Browser verification: zero external requests, zero page errors and zero detected text clipping at 1440px; alternate $2,000 / 42-day scenario updates the detail playbook. All three final screenshots were visually inspected.
+- Official native-session bundle: `..\evidence\transcripts.tar.gz`, with the full parent Antigravity transcript and handed-off owner prompt at 2026-12-08T04:38:39+08:00. `transcripts_present` and `transcripts_run_record` PASS; final command evidence is `..\evidence\bundle.json` and `..\evidence\check.json`.
+- Official makefun check: 15 PASS, 0 FAIL, 6 SKIP, 5 submission-time checks pending; authored coverage exceeds 30%, 0 pasted. Repository ownership/publication/signing and server eligibility remain submission-time checks. The CLI used built-in transcript redaction; gitleaks is not installed.
+- Official grade-local was attempted and refused: this program/v1 kit does not publish its scorer/reference data. No local score, judge win record, or `prize_eligible=true` result is claimed; server grading remains unverified.
+- Review images overwritten and SHA-256 matched at `C:\Users\Administrator\.orca\bots\muse\muse-ai-bridge\outgoing\token-radar-c2-01.png`, `-02.png`, `-03.png`. Detailed browser, determinism and handoff evidence lives in `..\evidence\`.
+- Stopped before GitHub push and makefun submit; Muse Mini+Superbot review remains next.
