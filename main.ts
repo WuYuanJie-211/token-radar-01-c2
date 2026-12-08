@@ -55,14 +55,14 @@ function verifyBoard(snapshot: any, radar: any) {
     require(row.farm_steps.length === row.farm_plan.length, `${row.slug} farm text differs from costed plan`);
     require(row.farm_plan.every((step: any, i: number) => step.text === row.farm_steps[i] && step.text.length >= 20 && step.text.length <= 600), `${row.slug} farm step text is invalid`);
     require(row.farm_plan.every((step: any) => Number.isFinite(step.gas_usd) && step.gas_usd >= 0 && Number.isFinite(step.minutes) && step.minutes >= 0), `${row.slug} farm cost is invalid`);
-    const gas = row.farm_plan.reduce((sum: number, step: any) => sum + step.gas_usd, 0);
+    const gas = row.farm_plan.reduce((sum: number, step: any) => sum + Math.round(step.gas_usd * 100), 0) / 100;
     const minutes = row.farm_plan.reduce((sum: number, step: any) => sum + step.minutes, 0);
-    require(close(row.total_gas_usd, gas) && row.total_minutes === minutes, `${row.slug} farm totals do not reconcile`);
-    require(close(row.total_hours, minutes / 60), `${row.slug} labor duration does not reconcile`);
+    require(row.total_gas_usd === gas && row.total_minutes === minutes, `${row.slug} farm totals do not reconcile`);
+    require(row.total_hours === minutes / 60, `${row.slug} labor duration does not reconcile`);
     const opportunity = radar.scenario.ticket * radar.scenario.tbillRate * radar.scenario.horizonDays / 365;
     require(close(row.opportunity_cost_usd, opportunity), `${row.slug} scenario horizon differs from cashflow`);
     require(close(row.net_usd, row.gross_drop_usd - gas - opportunity), `${row.slug} net cashflow does not reconcile`);
-    require(close(row.net_per_hour, row.net_usd / Math.max(row.total_hours, 0.25)), `${row.slug} hourly return does not reconcile`);
+    require(row.net_per_hour === row.net_usd / (minutes / 60), `${row.slug} hourly return does not reconcile`);
     const ticket = '$' + Math.round(radar.scenario.ticket).toLocaleString('en-US');
     require([0, 2, 3].every(i => row.farm_steps[i].includes(ticket) && row.farm_steps[i].includes(`${radar.scenario.horizonDays}d`)), `${row.slug} playbook differs from scenario`);
     if (!watchlist.has(row.slug)) {

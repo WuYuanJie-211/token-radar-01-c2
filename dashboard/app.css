@@ -32,6 +32,16 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:v
 .kval{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--ink);margin:2px 0 1px;line-height:1.1}
 .ksub{font-size:11px;color:var(--muted)}
 .ksub strong{color:var(--green)}
+.best-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.rules{font-size:11px;line-height:1.4;color:var(--muted);padding:5px 12px;border-top:1px solid var(--bd);background:var(--alt)}
+.rules .rounding{font-size:10.5px;margin-top:2px}
+.waterfall .rules{padding:5px 0 0;margin-top:5px;background:none;font-size:10.5px}
+.waterfall{grid-column:1/-1}
+.dbadges{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.b-rank{background:var(--gold);color:var(--ink)}
+.attr{font-size:11px;margin-bottom:5px}
+.drow2>.dcard:first-child{grid-column:1/-1}
+.coverage-note{font-size:10.5px;color:var(--muted);margin:4px 0 0}
 
 .parity-strip{background:var(--card);border:1px solid var(--bd);border-left:3px solid var(--green);border-radius:7px;padding:7px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:5px}
 .ps-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px}

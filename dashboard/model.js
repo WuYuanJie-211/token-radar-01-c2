@@ -1,6 +1,10 @@
 (function(scope) {
 "use strict";
 const DEFAULT_SCENARIO = {ticket:5000,dropShare:0.07,tbillRate:0.04,horizonDays:84};
+const VERDICT_RULES = 'FARM: net > $0, net/hr >= $15 and token-presence score >= 25%. MARGINAL: net > $0 but fails FARM. SKIP: net <= $0.';
+const BE_DEFINITION = 'BE = Breakeven Ticket $: smallest ticket covering gas and opportunity cost, before labor; Unviable = no profitable ticket.';
+const ROUNDING_NOTE = 'Displayed integers round unrounded USD calculations independently; apparent $1 differences are rounding.';
+const COVERAGE_NOTE = 'P10-P90 hits 69% vs 80%: heavy-tailed crypto MCap and cohort shift can cause undercoverage.';
 const clip = (value,low,high) => Math.max(low,Math.min(high,value));
 const round2 = value => Math.round(value*100)/100;
 const round4 = value => Math.round(value*10000)/10000;
@@ -130,7 +134,7 @@ function buildFarmPlan(row,scenario=DEFAULT_SCENARIO) {
   const steps=[
     [gas.bridge,6,`Fund an aged ${gas.wallet} on ${chain} with the active ${money(ticket)} ticket plus gas buffer for ${days}d; verify ${row.name}'s official contracts`],
     [gas.tx,4,`Execute bounded ERC-20/token spend approvals on ${chain} for ${row.name} (avoid unlimited approvals on new vaults)`],
-    [gas.deposit,6,deposit+`; target holding period ${days}d`],[gas.tx*3,10,activity],
+    [gas.deposit,6,deposit+`; target holding period ${days}d`],[gas.tx*3,20,activity],
     [(second?side.bridge:0)+side.tx+side.deposit,second?12:8,`Use remaining 25% (${money(ticket*0.25)}) on ${second||chain}: ${second?"bridge, ":""}approve and ${category.includes("lend")?"supply":"deposit"} ${companion}`],
     [0,5,`Track wallet snapshots, points velocity, and protocol TVL drift mid-horizon on ${chain} without premature exits`],
     [gas.claim+gas.deposit+side.claim+side.deposit,12,exit],
@@ -138,20 +142,24 @@ function buildFarmPlan(row,scenario=DEFAULT_SCENARIO) {
   ];
   return steps.map(([cost,minutes,body],index)=>{const gas_usd=round2(cost),suffix=` ($${gas_usd.toFixed(2)} gas; ${minutes} min).`,prefix=`${index+1}. ${body}`;return {text:prefix.length+suffix.length>260?prefix.slice(0,257-suffix.length)+"..."+suffix:prefix+suffix,gas_usd,minutes};});
 }
+function farmTotals(plan) {
+  const total_minutes=plan.reduce((sum,step)=>sum+step.minutes,0),cents=plan.reduce((sum,step)=>sum+Math.round(step.gas_usd*100),0);
+  return {total_minutes,total_gas_usd:cents/100,total_hours:total_minutes/60};
+}
 function rescoreScenario(rows,scenario) {
   const active={...DEFAULT_SCENARIO,...scenario};
-  return rows.map(row=>{const ticket=Math.max(100,Number(active.ticket)||5000),share=clip(Number(active.dropShare)||0.07,0.005,0.35),rate=clip(Number(active.tbillRate)>=0?Number(active.tbillRate):0.04,0,0.25),days=clip(Number(active.horizonDays)||84,7,365),pool=1.15*Math.max(row.tvl_usd,500000),poolShare=ticket/(pool+ticket),gross=row.conditional_implied_mcap_usd*share*poolShare,carry=rate*days/365,opportunity=ticket*carry,net=gross-row.total_gas_usd-opportunity,hourly=net/Math.max(row.total_hours,0.25),allocation=row.conditional_implied_mcap_usd*share;let breakeven=null;
-    if(carry<=1e-9){if(allocation>row.total_gas_usd)breakeven=row.total_gas_usd*pool/Math.max(allocation-row.total_gas_usd,1e-6);}
-    else if(allocation/pool>carry){const linear=carry*pool+row.total_gas_usd-allocation,discriminant=linear*linear-4*carry*row.total_gas_usd*pool;if(discriminant>=0){const root=(-linear-Math.sqrt(discriminant))/(2*carry);if(Number.isFinite(root)&&root>0)breakeven=Math.ceil(root);}}
-    const farm_plan=buildFarmPlan(row,{...active,ticket,horizonDays:days}),verdict=net>0&&hourly>=15&&row.token_presence_score>=0.25?"FARM":net>0?"MARGINAL":"SKIP";
-    return {...row,effective_pool_share:round4(poolShare),gross_drop_usd:round2(gross),opportunity_cost_usd:round2(opportunity),net_usd:round2(net),net_per_hour:round2(hourly),breakeven_ticket_usd:breakeven!=null&&breakeven<=50000000?breakeven:null,breakeven_label:breakeven==null?"Unviable":breakeven>50000000?">$50M":"$"+Math.round(breakeven).toLocaleString("en-US"),verdict,farm_plan,farm_steps:farm_plan.map(step=>step.text)};
+  return rows.map(row=>{const ticket=Math.max(100,Number(active.ticket)||5000),share=clip(Number(active.dropShare)||0.07,0.005,0.35),rate=clip(Number(active.tbillRate)>=0?Number(active.tbillRate):0.04,0,0.25),days=clip(Number(active.horizonDays)||84,7,365),farm_plan=buildFarmPlan(row,{...active,ticket,horizonDays:days}),totals=farmTotals(farm_plan),gas=totals.total_gas_usd,pool=1.15*Math.max(row.tvl_usd,500000),poolShare=ticket/(pool+ticket),gross=row.conditional_implied_mcap_usd*share*poolShare,carry=rate*days/365,opportunity=ticket*carry,net=gross-gas-opportunity,hourly=net/totals.total_hours,allocation=row.conditional_implied_mcap_usd*share;let breakeven=null;
+    if(carry<=1e-9){if(allocation>gas)breakeven=gas*pool/Math.max(allocation-gas,1e-6);}
+    else if(allocation/pool>carry){const linear=carry*pool+gas-allocation,discriminant=linear*linear-4*carry*gas*pool;if(discriminant>=0){const root=(-linear-Math.sqrt(discriminant))/(2*carry);if(Number.isFinite(root)&&root>0)breakeven=Math.ceil(root);}}
+    const verdict=net>0&&hourly>=15&&row.token_presence_score>=0.25?"FARM":net>0?"MARGINAL":"SKIP";
+    return {...row,...totals,effective_pool_share:poolShare,gross_drop_usd:gross,opportunity_cost_usd:opportunity,net_usd:net,net_per_hour:hourly,breakeven_ticket_usd:breakeven!=null&&breakeven<=50000000?breakeven:null,breakeven_label:breakeven==null?"Unviable":breakeven>50000000?">$50M":"$"+Math.round(breakeven).toLocaleString("en-US"),verdict,farm_plan,farm_steps:farm_plan.map(step=>step.text)};
   });
 }
 const computeDigest=rows=>digestText(rows.map(row=>`${row.rank}:${row.slug}:${row.implied_mcap_usd}:${Math.round(row.net_per_hour)}`).join("|"));
 function runRadar(snapshot,scenario) {
   const active={...DEFAULT_SCENARIO,...scenario},universe=classify(snapshot),value=validateMCap(universe.liveMcap),presence=validatePresence(universe.ranked,universe.liveMcap.concat(universe.liveTicker)),q=value.quantiles;
-  const rows=universe.ranked.map(protocol=>{const prediction=value.full.predict(protocol),score=presence.full.predict(protocol),mcap=Math.min(1e14,Math.max(1,Math.round(10**prediction.log10*value.duan))),farm_plan=buildFarmPlan(protocol,active),minutes=farm_plan.reduce((sum,step)=>sum+step.minutes,0),bound=offset=>Math.max(1,Math.round(10**(prediction.log10+offset)));
-    return {rank:0,boot_low:universe.ranked.length,boot_high:1,slug:protocol.slug,name:protocol.name,category:protocol.category,cohort:protocol.cohort,chains:protocol.chains,primary_chain:protocol.chains[0],tvl_usd:protocol.tvl_usd,change_7d:protocol.change_7d,listed_at:protocol.listed_at,age_days:protocol.age_days,is_watchlist:protocol.is_watchlist,conditional_implied_mcap_usd:mcap,token_presence_score:round4(clip(score.prob,0.08,0.92)),implied_mcap_usd:mcap,implied_value_usd:mcap,p10_usd:bound(q.q10),p25_usd:bound(q.q25),p50_usd:bound(q.q50),p75_usd:bound(q.q75),p90_usd:bound(q.q90),attr_a:prediction.contrib.map(round4),attr_b:score.contrib.map(round4),total_gas_usd:round2(farm_plan.reduce((sum,step)=>sum+step.gas_usd,0)),total_minutes:minutes,total_hours:round2(minutes/60),farm_plan,farm_steps:farm_plan.map(step=>step.text)};
+  const rows=universe.ranked.map(protocol=>{const prediction=value.full.predict(protocol),score=presence.full.predict(protocol),mcap=Math.min(1e14,Math.max(1,Math.round(10**prediction.log10*value.duan))),bound=offset=>Math.max(1,Math.round(10**(prediction.log10+offset)));
+    return {rank:0,boot_low:universe.ranked.length,boot_high:1,slug:protocol.slug,name:protocol.name,category:protocol.category,cohort:protocol.cohort,chains:protocol.chains,primary_chain:protocol.chains[0],tvl_usd:protocol.tvl_usd,change_7d:protocol.change_7d,listed_at:protocol.listed_at,age_days:protocol.age_days,is_watchlist:protocol.is_watchlist,conditional_implied_mcap_usd:mcap,token_presence_score:round4(clip(score.prob,0.08,0.92)),implied_mcap_usd:mcap,implied_value_usd:mcap,p10_usd:bound(q.q10),p25_usd:bound(q.q25),p50_usd:bound(q.q50),p75_usd:bound(q.q75),p90_usd:bound(q.q90),attr_a:prediction.contrib.map(round4),attr_b:score.contrib.map(round4)};
   });
   // Ranking and bootstrap uncertainty share the conditional MCap target; presence never scales it.
   for(const model of value.bootModels){const ranked=rows.map((row,index)=>({index,value:10**model.predict(row).log10})).sort((a,b)=>b.value-a.value||order(rows[a.index].slug,rows[b.index].slug));ranked.forEach((item,index)=>{const row=rows[item.index];row.boot_low=Math.min(row.boot_low,index+1);row.boot_high=Math.max(row.boot_high,index+1);});}
@@ -159,5 +167,5 @@ function runRadar(snapshot,scenario) {
   const scored=rescoreScenario(rows,active),live_comps=universe.liveMcap.concat(universe.liveTicker).map(row=>({slug:row.slug,name:row.name,symbol:row.symbol,category:row.category,chains:row.chains,tvl_usd:row.tvl_usd,mcap_usd:row.mcap_usd>0?row.mcap_usd:null,change_7d:row.change_7d,listed_at:row.listed_at,age_days:row.age_days,has_mcap:!!(row.mcap_usd>0)})).sort((a,b)=>Number(b.has_mcap)-Number(a.has_mcap)||(b.mcap_usd||0)-(a.mcap_usd||0)||b.tvl_usd-a.tvl_usd||order(a.slug,b.slug));
   return {as_of:snapshot.as_of,source:snapshot.source,floor_usd:snapshot.floor_usd||50000000,scenario:active,audit:universe.audit,stageA:value.metrics,stageB:presence.metrics,conformal:q,rows:scored,live_comps,digest:computeDigest(scored)};
 }
-scope.RadarModel={DEFAULT_SCENARIO,runRadar,rescoreScenario,buildFarmPlan,fnv1aHex:digestText,computeDigest};
+scope.RadarModel={DEFAULT_SCENARIO,VERDICT_RULES,BE_DEFINITION,ROUNDING_NOTE,COVERAGE_NOTE,runRadar,rescoreScenario,buildFarmPlan,fnv1aHex:digestText,computeDigest};
 })(typeof globalThis!=="undefined"?globalThis:window);
