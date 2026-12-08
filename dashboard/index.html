@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Token Launch Radar — Institutional Pre-Token Valuation &amp; Costed Farm Desk</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell mh-in">
+      <div>
+        <div class="eyebrow"><span class="dot"></span><span>INSTITUTIONAL PRE-TOKEN VALUATION &amp; COSTED FARM DESK</span><span>|</span><span id="meta-asof">Snapshot —</span></div>
+        <h1 class="title">TOKEN LAUNCH RADAR</h1>
+        <p class="disc">DefiLlama records no token for ranked protocols — implied MCap, conformal intervals, token-presence scores, and Net $/hr verdicts are held-out model estimates, not predictions.</p>
+      </div>
+      <div class="fbox">
+        <div class="flbl">TWO-STAGE RIDGE &times; LOGISTIC ENGINE</div>
+        <div class="feq" id="meta-formula">Conditional Implied MCap = Ridge(TVL, 7d, Age, Chains, Cat) &times; Duan Mean; Token-Presence Score shown separately</div>
+        <div class="fsub" id="meta-sub">Live in-browser engine · Zero hardcoded protocol names</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell wrap">
+    <section class="kpis" id="kpi-grid" aria-label="Headline metrics"></section>
+    <section class="parity-strip" id="parity-strip" aria-label="Node browser parity and 758/758 universe audit"></section>
+    <section class="ev-grid" id="evidence-grid" aria-label="Out-of-sample validation evidence"></section>
+
+    <section class="panel">
+      <div class="sc-bar" id="scenario-bar" aria-label="Live farm scenario assumptions">
+        <span class="sc-title">LIVE SCENARIO</span>
+        <label class="sc-f">Ticket ($) <input id="sc-ticket" type="number" min="100" max="5000000" step="500" value="5000"></label>
+        <label class="sc-f">Drop Share (%) <input id="sc-drop" type="number" min="1" max="25" step="0.5" value="7.0"></label>
+        <label class="sc-f">T-Bill (%) <input id="sc-tbill" type="number" min="0" max="15" step="0.5" value="4.0"></label>
+        <label class="sc-f">Horizon (d) <input id="sc-days" type="number" min="7" max="365" step="7" value="84"></label>
+        <span class="sc-note">Includes 15% sybil/crowding TVL haircut</span>
+        <button type="button" class="btn-g" id="btn-sc-reset">Reset</button>
+      </div>
+
+      <div class="tabs-bar" id="view-tabs" role="tablist"></div>
+
+      <div class="toolbar">
+        <input id="f-search" type="search" placeholder="Search protocol, slug, category, chain..." aria-label="Search">
+        <select id="f-cat" aria-label="Category"></select>
+        <select id="f-chain" aria-label="Chain"></select>
+        <select id="f-verdict" aria-label="Verdict">
+          <option value="ALL">Verdict: All</option>
+          <option value="FARM">FARM</option>
+          <option value="MARGINAL">MARGINAL</option>
+          <option value="SKIP">SKIP</option>
+        </select>
+        <select id="f-sort" aria-label="Sort">
+          <option value="rank">Sort: Model Rank</option>
+          <option value="net_hr">Sort: Net $/hr</option>
+          <option value="fdv">Sort: Implied MCap</option>
+          <option value="cond">Sort: Conditional Implied MCap</option>
+          <option value="tge">Sort: Token-Presence Score</option>
+          <option value="tvl">Sort: TVL</option>
+          <option value="growth">Sort: 7d Growth</option>
+        </select>
+        <button type="button" class="btn-g" id="btn-reset">Clear</button>
+      </div>
+
+      <div class="active-bar hidden" id="active-bar"></div>
+      <div class="twrap"><table class="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    </section>
+
+    <footer class="foot"><span id="foot-src">Source: DefiLlama frozen snapshot</span><span>Single-source engine: dashboard/model.js runs identically in Node and Chrome.</span></footer>
+  </main>
+
+  <div class="backdrop hidden" id="backdrop" aria-hidden="true"></div>
+  <aside class="drawer hidden" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title"></aside>
+
+  <script src="../data.js"></script>
+  <script src="./model.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
